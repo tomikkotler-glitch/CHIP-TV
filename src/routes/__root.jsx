@@ -15,8 +15,9 @@ export const Route = createRootRoute({
       { title: "CHIP TV" },
       { name: "description", content: "ספריית הסטרימינג הפרטית של המשפחה והחברים." },
     ],
-    // No icon link: the platform adds the app's logo when serving.
     links: [
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/favicon.png" },
       { rel: "stylesheet", href: appCss },
       // חיבור מוקדם לשרת הקבצים כדי שהסרטונים יתחילו להיטען מהר יותר.
       { rel: "preconnect", href: "https://media.base44.com", crossOrigin: "anonymous" },
