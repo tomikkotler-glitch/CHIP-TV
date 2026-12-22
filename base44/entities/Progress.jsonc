@@ -1,0 +1,74 @@
+{
+  "name": "Progress",
+  "type": "object",
+  "properties": {
+    "title_id": {
+      "type": "string",
+      "description": "\u05d4\u05ea\u05db\u05e0\u05d9\u05ea \u05e9\u05e0\u05e6\u05e4\u05d9\u05ea"
+    },
+    "episode_id": {
+      "type": "string",
+      "description": "\u05d4\u05e4\u05e8\u05e7 (\u05d1\u05e1\u05d3\u05e8\u05d5\u05ea), \u05e8\u05d9\u05e7 \u05dc\u05e1\u05e8\u05d8"
+    },
+    "profile_id": {
+      "type": "string",
+      "description": "\u05d4\u05e4\u05e8\u05d5\u05e4\u05d9\u05dc \u05e9\u05e6\u05d5\u05e4\u05d4"
+    },
+    "position_seconds": {
+      "type": "number",
+      "description": "\u05de\u05e7\u05d5\u05dd \u05d4\u05e2\u05e6\u05d9\u05e8\u05d4 \u05d1\u05e9\u05e0\u05d9\u05d5\u05ea"
+    },
+    "duration_seconds": {
+      "type": "number"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "\u05d4\u05d0\u05dd \u05e0\u05e6\u05e4\u05d4 \u05e2\u05d3 \u05d4\u05e1\u05d5\u05e3 \u05d0\u05d5 \u05e1\u05d5\u05de\u05df \u05db\u05e0\u05e6\u05e4\u05d4"
+    }
+  },
+  "required": [
+    "title_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

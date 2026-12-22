@@ -1,0 +1,54 @@
+{
+  "name": "Watchlist",
+  "type": "object",
+  "properties": {
+    "title_id": {
+      "type": "string",
+      "description": "\u05d4\u05ea\u05db\u05e0\u05d9\u05ea \u05e9\u05e0\u05e9\u05de\u05e8\u05d4 \u05dc\u05e6\u05e4\u05d9\u05d9\u05d4 \u05de\u05d0\u05d5\u05d7\u05e8\u05ea"
+    }
+  },
+  "required": [
+    "title_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

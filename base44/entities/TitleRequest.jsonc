@@ -1,0 +1,73 @@
+{
+  "name": "TitleRequest",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "\u05e9\u05dd \u05d4\u05e1\u05e8\u05d8 \u05d0\u05d5 \u05d4\u05e1\u05d3\u05e8\u05d4 \u05e9\u05d4\u05ea\u05d1\u05e7\u05e9\u05d5"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "movie",
+        "series"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "series"
+    },
+    "note": {
+      "type": "string",
+      "description": "\u05d4\u05e2\u05e8\u05d4 \u05de\u05d4\u05de\u05d1\u05e7\u05e9"
+    },
+    "requested_by_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "new",
+        "added",
+        "declined"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "new"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
