@@ -12,7 +12,7 @@ function normalizeRow(row) {
 }
 
 function sortRows(rows, sortBy) {
-  if (!sortBy) return rows;
+  if (!sortBy || typeof sortBy !== "string") return rows;
   const desc = sortBy.startsWith("-");
   const field = desc ? sortBy.slice(1) : sortBy;
   return [...rows].sort((a, b) => {
@@ -187,3 +187,4 @@ export const base44 = {
     },
   },
 };
+
