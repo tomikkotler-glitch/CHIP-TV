@@ -1,7 +1,9 @@
 ﻿import { Lock, LogIn, Mail } from "lucide-react";
 import { useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
-import { AuthError, AuthLink, SubmitButton } from "@/components/auth/parts";
+import { AuthError, AuthLink, OrDivider, SubmitButton } from "@/components/auth/parts";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabaseClient";
@@ -13,6 +15,16 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  async function handleGoogleLogin() {
+    setError("");
+    const redirectUrl = new URL(returnTo || "/", window.location.origin).toString();
+    const { error: googleError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: redirectUrl },
+    });
+    if (googleError) setError(googleError.message || "שגיאה בהתחברות עם Google");
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -33,6 +45,16 @@ export function LoginPage() {
 
   return (
     <AuthLayout icon={LogIn} title="ברוכים השבים" subtitle="מתחברים לחשבון שלכם">
+      <Button
+        type="button"
+        variant="outline"
+        className="mb-6 h-12 w-full rounded-xl border-white/15 bg-white/[0.03] text-sm font-semibold hover:bg-white/10"
+        onClick={handleGoogleLogin}
+      >
+        <GoogleIcon className="me-2 h-5 w-5" />
+        המשך עם Google
+      </Button>
+      <OrDivider />
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">

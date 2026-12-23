@@ -2,6 +2,8 @@
 import { createContext, useContext, useMemo } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
+const ADMIN_EMAIL = "capcake2.rec.blox@gmail.com";
+
 export const authQuery = queryOptions({
   queryKey: ["auth", "me"],
   queryFn: async () => {
@@ -9,12 +11,13 @@ export const authQuery = queryOptions({
     if (error || !session?.user) return { user: null, error: null };
 
     const u = session.user;
+    const isAdmin = u.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     return {
       user: {
         id: u.id,
         email: u.email,
         full_name: u.user_metadata?.full_name || u.email?.split("@")[0] || "משתמש",
-        role: "admin",
+        role: isAdmin ? "admin" : "user",
       },
       error: null,
     };
