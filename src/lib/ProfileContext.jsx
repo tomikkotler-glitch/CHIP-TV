@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+﻿import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 
-// הפרופיל הפעיל נשמר רק לכניסה הנוכחית, כך שכל ביקור חדש מתחיל מבחירת פרופיל.
+// ×”×¤×¨×•×¤×™×œ ×”×¤×¢×™×œ × ×©×ž×¨ ×¨×§ ×œ×›× ×™×¡×” ×”× ×•×›×—×™×ª, ×›×š ×©×›×œ ×‘×™×§×•×¨ ×—×“×© ×ž×ª×—×™×œ ×ž×‘×—×™×¨×ª ×¤×¨×•×¤×™×œ.
 const STORAGE_KEY = "chip-tv-active-profile";
 const ProfileContext = createContext({
   profiles: [],
@@ -40,13 +40,13 @@ export function ProfileProvider({ children }) {
     else window.sessionStorage.removeItem(STORAGE_KEY);
   }, []);
 
-  // פרופיל שנמחק לא נשאר פעיל.
+  // ×¤×¨×•×¤×™×œ ×©× ×ž×—×§ ×œ× × ×©××¨ ×¤×¢×™×œ.
   useEffect(() => {
     if (loading || !activeId) return;
     if (!profiles.some((profile) => profile.id === activeId)) setActiveProfile("");
   }, [loading, profiles, activeId, setActiveProfile]);
 
-  const activeProfile = profiles.find((profile) => profile.id === activeId) || null;
+  const activeProfile = (Array.isArray(profiles) ? profiles : []).find((profile) => profile.id === activeId) || null;
 
   return (
     <ProfileContext.Provider

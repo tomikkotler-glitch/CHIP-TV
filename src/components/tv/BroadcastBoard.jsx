@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Play, Radio } from "lucide-react";
 import SignedImage from "@/components/tv/SignedImage";
@@ -26,13 +26,13 @@ function scheduleParts(value) {
 
 function episodeLine(broadcast) {
   if (broadcast.episode) {
-    const season = broadcast.episode.season_number ? `עונה ${broadcast.episode.season_number} · ` : "";
-    return `${season}פרק ${broadcast.episode.episode_number}`;
+    const season = broadcast.episode.season_number ? `×¢×•× ×” ${broadcast.episode.season_number} Â· ` : "";
+    return `${season}×¤×¨×§ ${broadcast.episode.episode_number}`;
   }
-  return broadcast.titleItem.type === "series" ? "סדרה" : "סרט";
+  return broadcast.titleItem.type === "series" ? "×¡×“×¨×”" : "×¡×¨×˜";
 }
 
-// לוח השידורים המשותף: שידור שנקבע לו מועד ומוצג לכל המשתמשים באותו הזמן.
+// ×œ×•×— ×”×©×™×“×•×¨×™× ×”×ž×©×•×ª×£: ×©×™×“×•×¨ ×©× ×§×‘×¢ ×œ×• ×ž×•×¢×“ ×•×ž×•×¦×’ ×œ×›×œ ×”×ž×©×ª×ž×©×™× ×‘××•×ª×• ×”×–×ž×Ÿ.
 export default function BroadcastBoard({ broadcasts }) {
   const [now, setNow] = useState(() => Date.now());
 
@@ -42,7 +42,7 @@ export default function BroadcastBoard({ broadcasts }) {
   }, []);
 
   const rows = (broadcasts || []).filter((item) => item?.titleItem);
-  const live = rows.find((item) => broadcastState(item, now) === "live");
+  const live = (Array.isArray(rows) ? rows : []).find((item) => broadcastState(item, now) === "live");
   const upcoming = rows
     .filter((item) => broadcastState(item, now) === "upcoming")
     .sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at));
@@ -57,13 +57,13 @@ export default function BroadcastBoard({ broadcasts }) {
             <Radio className="h-4 w-4 text-primary" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">לוח שידורים</h2>
-            <p className="text-[11px] text-muted-foreground">שידור משותף לכולם, באותו הזמן</p>
+            <h2 className="font-display text-lg font-bold tracking-tight text-foreground sm:text-xl">×œ×•×— ×©×™×“×•×¨×™×</h2>
+            <p className="text-[11px] text-muted-foreground">×©×™×“×•×¨ ×ž×©×•×ª×£ ×œ×›×•×œ×, ×‘××•×ª×• ×”×–×ž×Ÿ</p>
           </div>
         </div>
         {upcoming.length > 0 ? (
           <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-bold text-foreground/70">
-            {upcoming.length} שידורים בקרוב
+            {upcoming.length} ×©×™×“×•×¨×™× ×‘×§×¨×•×‘
           </span>
         ) : null}
       </div>
@@ -93,7 +93,7 @@ export default function BroadcastBoard({ broadcasts }) {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
                 </span>
-                משודר עכשיו
+                ×ž×©×•×“×¨ ×¢×›×©×™×•
               </span>
 
               <h3 className="font-display text-2xl font-black tracking-tight text-foreground sm:text-3xl">
@@ -101,12 +101,12 @@ export default function BroadcastBoard({ broadcasts }) {
               </h3>
               <p className="text-sm text-muted-foreground">
                 {episodeLine(live)}
-                {live.note ? ` · ${live.note}` : ""}
+                {live.note ? ` Â· ${live.note}` : ""}
               </p>
 
               <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition group-hover:bg-primary/90">
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                הצטרפות לשידור
+                ×”×¦×˜×¨×¤×•×ª ×œ×©×™×“×•×¨
               </span>
             </div>
           </Link>
@@ -151,7 +151,7 @@ export default function BroadcastBoard({ broadcasts }) {
                       </span>
                     ) : null}
                     <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      בקרוב
+                      ×‘×§×¨×•×‘
                     </span>
                   </div>
                 </div>
