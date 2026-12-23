@@ -44,22 +44,39 @@ function matchesFilter(item, criteria) {
   });
 }
 
+function attachPaginationProps(arr, total) {
+  arr.items = arr;
+  arr.total = total;
+  arr.hasMore = false;
+  return arr;
+}
+
 function createEntityClient(entityType) {
   return {
-    async list(sortBy = "-created_date", limit = 500) {
+    async list(sortOrOptions = "-created_date", limitArg = 500) {
+      const isOpts = sortOrOptions && typeof sortOrOptions === "object";
+      const sortBy = isOpts ? sortOrOptions.sort : sortOrOptions;
+      const limit = isOpts ? (sortOrOptions.limit || 500) : limitArg;
+
       const { data, error } = await supabase
         .from("chip_entities")
         .select("*")
         .eq("entity_type", entityType)
         .limit(limit);
       if (error) throw error;
-      return sortRows((data || []).map(normalizeRow), sortBy);
+      const sorted = sortRows((data || []).map(normalizeRow), sortBy);
+      return attachPaginationProps(sorted, sorted.length);
     },
 
-    async filter(criteria = {}, sortBy = "-created_date", limit = 500) {
+    async filter(criteria = {}, sortOrOptions = "-created_date", limitArg = 500) {
+      const isOpts = sortOrOptions && typeof sortOrOptions === "object";
+      const sortBy = isOpts ? sortOrOptions.sort : sortOrOptions;
+      const limit = isOpts ? (sortOrOptions.limit || 500) : limitArg;
+
       const all = await this.list(sortBy, 1000);
       const filtered = all.filter((item) => matchesFilter(item, criteria));
-      return limit ? filtered.slice(0, limit) : filtered;
+      const sliced = limit ? filtered.slice(0, limit) : filtered;
+      return attachPaginationProps(sliced, filtered.length);
     },
 
     async get(id) {
@@ -187,4 +204,3 @@ export const base44 = {
     },
   },
 };
-
