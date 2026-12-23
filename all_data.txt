@@ -1,0 +1,311 @@
+﻿import { base44 } from "@/api/base44Client";
+
+export const GENRES = [
+  "××§×©×Ÿ",
+  "×“×¨×ž×”",
+  "×§×•×ž×“×™×”",
+  "×ž×ª×—",
+  "×ž×“×¢ ×‘×“×™×•× ×™",
+  "×¤× ×˜×–×™×”",
+  "×× ×™×ž×¦×™×”",
+  "×“×•×§×•×ž× ×˜×¨×™",
+  "×¤×©×¢",
+  "×ž×©×¤×—×”",
+  "×¨×•×ž× ×˜×™×§×”",
+  "×¡×¤×•×¨×˜",
+  "×ž×•×–×™×§×”",
+];
+
+export const MATURITY_RATINGS = ["×”×›×œ", "7+", "12+", "16+", "18+"];
+
+export function formatDuration(minutes) {
+  if (!minutes) return null;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h > 0) return m > 0 ? `${h} ×©×³ ${m} ×“×§×³` : `${h} ×©×¢×•×ª`;
+  return `${m} ×“×§×³`;
+}
+
+// ×œ×•×— ×”×©×™×“×•×¨×™×: ×”×ª××¨×™×š ×©× ×§×‘×¢ ×œ×ª×›× ×™×ª, ×•×× ×œ× × ×§×‘×¢ - ×”×ª××¨×™×š ×©×‘×• × ×•×¡×¤×” ×œ×¡×¤×¨×™×™×”.
+export function scheduleDate(item) {
+  return item?.release_date || item?.created_date || null;
+}
+
+export function isUpcoming(value) {
+  if (!value) return false;
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime()) && date.getTime() > Date.now();
+}
+
+export function formatReleaseDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString("he-IL", { day: "numeric", month: "long" });
+}
+
+export function formatDateTime(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString("he-IL", {
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// ×¢×¨×š ×œ×©×“×” datetime-local (×‘×–×ž×Ÿ ×”×ž×§×•×ž×™ ×©×œ ×”×“×¤×“×¤×Ÿ).
+export function toLocalInputValue(value) {
+  const date = value ? new Date(value) : new Date(Date.now() + 60 * 60 * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function countdownLabel(value) {
+  if (!value) return null;
+  const diff = new Date(value).getTime() - Date.now();
+  if (Number.isNaN(diff) || diff <= 0) return null;
+  const minutes = Math.round(diff / 60000);
+  if (minutes < 60) return `×‘×¢×•×“ ${minutes} ×“×§×³`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `×‘×¢×•×“ ${hours} ×©×¢×•×ª`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "×ž×—×¨" : `×‘×¢×•×“ ${days} ×™×ž×™×`;
+}
+
+// ×ž×¦×‘ ×”×©×™×“×•×¨: ×ž×ž×ª×™×Ÿ, ×ž×©×•×“×¨ ×¢×›×©×™×• ××• ×”×¡×ª×™×™×.
+export function broadcastState(broadcast, now = Date.now()) {
+  if (!broadcast?.starts_at) return "upcoming";
+  const start = new Date(broadcast.starts_at).getTime();
+  if (Number.isNaN(start)) return "upcoming";
+  const minutes = Number(broadcast.duration_minutes) || 150;
+  if (now < start) return "upcoming";
+  return now <= start + minutes * 60000 ? "live" : "ended";
+}
+
+// ×“×™×¨×•×’ ×ž×ž×•×¦×¢ ×ž×ª×•×š ×”×‘×™×§×•×¨×•×ª ×©×œ ×ª×›× ×™×ª.
+export function ratingSummary(reviews) {
+  const list = reviews || [];
+  if (!list.length) return { average: 0, count: 0 };
+  const total = list.reduce((sum, review) => sum + (Number(review.rating) || 0), 0);
+  return { average: Math.round((total / list.length) * 10) / 10, count: list.length };
+}
+
+export function episodeLabel(episode) {
+  return `×¤×¨×§ ${episode.episode_number}${episode.name ? ` Â· ${episode.name}` : ""}`;
+}
+
+// Private video files are never exposed directly: every playback asks for a
+// short-lived signed link, valid long enough for a full movie. ×”×§×™×©×•×¨ × ×©×ž×¨
+// ×‘×–×™×›×¨×•×Ÿ ×œ×–×ž×Ÿ ×ª×•×§×¤×•, ×›×š ×©×—×–×¨×” ×œ××•×ª×” ×ª×›× ×™×ª ×ž×ª×—×™×œ×” ×ž×™×“ ×‘×œ×™ ×”×ž×ª× ×”.
+const playableCache = new Map();
+
+export async function getPlayableUrl(fileUri) {
+  if (!fileUri) return null;
+  if (fileUri.startsWith("http")) return fileUri;
+  const cached = playableCache.get(fileUri);
+  if (cached && cached.expiresAt > Date.now()) return cached.url;
+  const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
+    file_uri: fileUri,
+    expires_in: 3600,
+  });
+  if (signed_url) playableCache.set(fileUri, { url: signed_url, expiresAt: Date.now() + 50 * 60 * 1000 });
+  return signed_url;
+}
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+
+// ×”×¤×¨×•×¤×™×œ ×”×¤×¢×™×œ × ×©×ž×¨ ×¨×§ ×œ×›× ×™×¡×” ×”× ×•×›×—×™×ª, ×›×š ×©×›×œ ×‘×™×§×•×¨ ×—×“×© ×ž×ª×—×™×œ ×ž×‘×—×™×¨×ª ×¤×¨×•×¤×™×œ.
+const STORAGE_KEY = "chip-tv-active-profile";
+const ProfileContext = createContext({
+  profiles: [],
+  activeProfile: null,
+  activeProfileId: "",
+  loading: true,
+  setActiveProfile: () => {},
+  reload: () => {},
+});
+
+export function ProfileProvider({ children }) {
+  const { user } = useAuth();
+  const [profiles, setProfiles] = useState([]);
+  const [activeId, setActiveId] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const reload = useCallback(async () => {
+    if (!user?.id) return;
+    const page = await base44.entities.Profile.filter({}, { sort: "created_date", limit: 8 });
+    setProfiles(page.items);
+    setLoading(false);
+  }, [user?.id]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  useEffect(() => {
+    setActiveId(window.sessionStorage.getItem(STORAGE_KEY) || "");
+  }, []);
+
+  const setActiveProfile = useCallback((id) => {
+    setActiveId(id || "");
+    if (id) window.sessionStorage.setItem(STORAGE_KEY, id);
+    else window.sessionStorage.removeItem(STORAGE_KEY);
+  }, []);
+
+  // ×¤×¨×•×¤×™×œ ×©× ×ž×—×§ ×œ× × ×©××¨ ×¤×¢×™×œ.
+  useEffect(() => {
+    if (loading || !activeId) return;
+    if (!profiles.some((profile) => profile.id === activeId)) setActiveProfile("");
+  }, [loading, profiles, activeId, setActiveProfile]);
+
+  const activeProfile = profiles.find((profile) => profile.id === activeId) || null;
+
+  return (
+    <ProfileContext.Provider
+      value={{
+        profiles,
+        activeProfile,
+        activeProfileId: activeProfile?.id || "",
+        loading,
+        setActiveProfile,
+        reload,
+      }}
+    >
+      {children}
+    </ProfileContext.Provider>
+  );
+}
+
+export function useProfile() {
+  return useContext(ProfileContext);
+}
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { base44 } from "@/api/base44Client";
+
+const WatchlistContext = createContext(null);
+
+// ×¨×©×™×ž×ª ×”×¦×¤×™×™×” ×©×œ ×”×ž×©×ª×ž×©: × ×˜×¢× ×ª ×¤×¢× ××—×ª ×œ×›×œ ×”××ª×¨ ×›×“×™ ×©×›×œ ×›×¨×˜×™×¡ ×™×™×“×¢ ××ª ×ž×¦×‘×•.
+export function WatchlistProvider({ children }) {
+  const [ids, setIds] = useState([]);
+
+  useEffect(() => {
+    let alive = true;
+    base44.entities.Watchlist.list("-created_date", 300)
+      .then((records) => {
+        if (alive) setIds(records.map((record) => record.title_id).filter(Boolean));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggle = useCallback(
+    async (titleId) => {
+      const saved = ids.includes(titleId);
+      setIds((prev) => (saved ? prev.filter((id) => id !== titleId) : [...prev, titleId]));
+      try {
+        if (saved) {
+          await base44.entities.Watchlist.deleteMany({ title_id: titleId });
+        } else {
+          await base44.entities.Watchlist.create({ title_id: titleId });
+        }
+      } catch {
+        setIds((prev) => (saved ? [...prev, titleId] : prev.filter((id) => id !== titleId)));
+      }
+    },
+    [ids]
+  );
+
+  const value = useMemo(
+    () => ({ ids, has: (titleId) => ids.includes(titleId), toggle }),
+    [ids, toggle]
+  );
+
+  return <WatchlistContext.Provider value={value}>{children}</WatchlistContext.Provider>;
+}
+
+export function useWatchlist() {
+  return useContext(WatchlistContext) || { ids: [], has: () => false, toggle: async () => {} };
+}
+import { base44 } from "@/api/base44Client";
+
+export const RESUME_MIN_SECONDS = 20;
+const COMPLETE_RATIO = 0.95;
+
+export function formatPosition(seconds) {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
+function queryFor({ titleId, episodeId, profileId }) {
+  return { title_id: titleId, episode_id: episodeId || "", profile_id: profileId || "" };
+}
+
+// ×”×”×ª×§×“×ž×•×ª ×©×œ ×”×ª×›× ×™×ª ×”×–×• ×‘×¤×¨×•×¤×™×œ ×”× ×•×›×—×™.
+export async function loadProgress(titleId, profileId) {
+  const page = await base44.entities.Progress.filter(
+    { title_id: titleId, profile_id: profileId || "" },
+    { sort: "-updated_date", limit: 200 }
+  );
+  return page.items;
+}
+
+// ×›×œ ×ž×” ×©×”×ª×—×™×œ×• ×œ×¨××•×ª ×‘×¤×¨×•×¤×™×œ, ×¢×‘×•×¨ ×©×•×¨×ª "×”×ž×©×š ×œ×¦×¤×™×™×”".
+export async function loadProfileProgress(profileId) {
+  const page = await base44.entities.Progress.filter(
+    { profile_id: profileId || "" },
+    { sort: "-updated_date", limit: 100 }
+  );
+  return page.items;
+}
+
+export function progressMap(records) {
+  const map = new Map();
+  (records || []).forEach((record) => {
+    if (record.episode_id) map.set(record.episode_id, record);
+  });
+  return map;
+}
+
+export async function saveProgress({ titleId, episodeId, profileId, position, duration, completed }) {
+  if (!titleId) return null;
+  const query = queryFor({ titleId, episodeId, profileId });
+  const existing = await base44.entities.Progress.filter(query, { limit: 1 });
+  const record = existing.items[0];
+  const seconds = Math.max(0, Math.round(Number(position) || 0));
+  const total = Math.max(0, Math.round(Number(duration) || 0));
+  const payload = {
+    ...query,
+    position_seconds: seconds,
+    duration_seconds: total,
+    completed: completed ?? (total > 0 && seconds / total >= COMPLETE_RATIO),
+  };
+  if (record) return base44.entities.Progress.update(record.id, payload);
+  return base44.entities.Progress.create(payload);
+}
+
+export async function setWatched({ titleId, episodeId, profileId, watched, duration }) {
+  if (watched) {
+    return saveProgress({
+      titleId,
+      episodeId,
+      profileId,
+      position: duration || 0,
+      duration: duration || 0,
+      completed: true,
+    });
+  }
+  const query = queryFor({ titleId, episodeId, profileId });
+  const existing = await base44.entities.Progress.filter(query, { limit: 50 });
+  await Promise.all(existing.items.map((record) => base44.entities.Progress.delete(record.id)));
+  return null;
+}
