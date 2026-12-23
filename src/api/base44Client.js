@@ -1,14 +1,34 @@
 ﻿import { supabase } from "@/lib/supabaseClient";
 
+function ensureArray(val) {
+  if (Array.isArray(val)) return val;
+  if (!val || typeof val !== "string") return [];
+  const trimmed = val.trim();
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : [trimmed];
+    } catch {
+      return [];
+    }
+  }
+  return trimmed ? trimmed.split(",").map((s) => s.trim()).filter(Boolean) : [];
+}
+
 function normalizeRow(row) {
   if (!row) return null;
-  return {
-    ...(row.data || {}),
+  const raw = row.data || {};
+  const normalized = {
+    ...raw,
     id: row.id,
     created_date: row.created_date,
     updated_date: row.updated_date,
     created_by: row.created_by,
   };
+  if ("genres" in raw) normalized.genres = ensureArray(raw.genres);
+  if ("cast" in raw) normalized.cast = ensureArray(raw.cast);
+  if ("tags" in raw) normalized.tags = ensureArray(raw.tags);
+  return normalized;
 }
 
 function sortRows(rows, sortBy) {
@@ -204,3 +224,4 @@ export const base44 = {
     },
   },
 };
+
